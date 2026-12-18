@@ -95,3 +95,53 @@ private let settingsKey = UserDefaultsKey(name: "settings", defaultValue: Settin
         #expect(client.value(for: settingsKey).volume == 0.3)
     }
 }
+
+@MainActor
+@Observable
+private final class SettingsModel {
+    var settings = Settings()
+}
+
+@MainActor
+@Suite struct AutosaveTests {
+    /// Waits up to two seconds for `condition`, because `autosave` saves asynchronously.
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<200 where !condition() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    @Test func savesTheFirstValueAndEachChange() async throws {
+        let client = UserDefaultsClient.inMemory()
+        let model = SettingsModel()
+        model.settings.volume = 0.3
+        let task = client.autosave(settingsKey) { model.settings }
+        defer { task.cancel() }
+
+        try await waitUntil { client.data(settingsKey.name) != nil }
+        #expect(client.value(for: settingsKey) == Settings(volume: 0.3, showMeters: true))
+
+        model.settings.volume = 0.7
+        try await waitUntil { client.value(for: settingsKey).volume == 0.7 }
+        #expect(client.value(for: settingsKey) == Settings(volume: 0.7, showMeters: true))
+
+        model.settings.showMeters = false
+        try await waitUntil { !client.value(for: settingsKey).showMeters }
+        #expect(client.value(for: settingsKey) == Settings(volume: 0.7, showMeters: false))
+    }
+
+    @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+    @Test func stopsSavingWhenCancelled() async throws {
+        let client = UserDefaultsClient.inMemory()
+        let model = SettingsModel()
+        let task = client.autosave(settingsKey) { model.settings }
+        try await waitUntil { client.data(settingsKey.name) != nil }
+
+        task.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        model.settings.volume = 0.9
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(client.value(for: settingsKey) == Settings())
+    }
+}
