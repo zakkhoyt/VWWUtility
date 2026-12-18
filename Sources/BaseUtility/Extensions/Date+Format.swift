@@ -31,15 +31,16 @@ public enum DateFormat: DateFormatProvider {
     }
 }
 
-public class DateFormatCache {
+public final class DateFormatCache: Sendable {
     // MARK: Public variables
 
     public static let shared = DateFormatCache()
 
     // MARK: Private variables
 
-    private var mainCache = NSCache<NSString, DateFormatter>()
-    private var backgroundCache = NSCache<NSString, DateFormatter>()
+    // `DateFormatter` isn't `Sendable`, so formatters are cached per thread (in `Thread.threadDictionary`)
+    // rather than in shared stored properties. This type therefore holds no state and is trivially `Sendable`.
+    private static let keyPrefix = "DateFormatCache."
 
     // MARK: Inits
 
@@ -50,9 +51,9 @@ public class DateFormatCache {
     public func formatter(
         dateFormat: String
     ) -> DateFormatter {
-        let cache = Thread.isMainThread ? mainCache : backgroundCache
-
-        if let formatter = cache.object(forKey: dateFormat as NSString) {
+        let key = Self.keyPrefix + dateFormat
+        let threadDictionary = Thread.current.threadDictionary
+        if let formatter = threadDictionary[key] as? DateFormatter {
             return formatter
         } else {
             let formatter = DateFormatter()
@@ -61,7 +62,7 @@ public class DateFormatCache {
             // https://stackoverflow.com/questions/53638277/dateformatter-sets-am-pm-by-default
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.timeZone = NSTimeZone.local
-            cache.setObject(formatter, forKey: dateFormat as NSString)
+            threadDictionary[key] = formatter
             return formatter
         }
     }

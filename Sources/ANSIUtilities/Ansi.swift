@@ -38,7 +38,7 @@ public protocol ANSIDescriber: Hashable {
 /// * [24-bit (RGB) color codes](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit)
 /// * [Article](https://tldp.org/HOWTO/Bash-Prompt-HOWTO/x361.html)
 /// * [Video Terminal Programmer Info](https://vt100.net/docs/vt510-rm/DECSCUSR)
-public enum ANSI: String, ANSIDescriber, CaseIterable {
+public enum ANSI: String, ANSIDescriber, CaseIterable, Sendable {
     // MARK: Default State
 
     case `default`

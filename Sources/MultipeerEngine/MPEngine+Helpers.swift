@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import MultipeerConnectivity
+@preconcurrency import MultipeerConnectivity
 
 extension MCSessionState: CustomStringConvertible {
     public var description: String {

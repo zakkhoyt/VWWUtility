@@ -47,6 +47,7 @@ import RadixUtilities
 /// # References
 /// * [CGEventCreateKeyboardEvent](https://developer.apple.com/documentation/coregraphics/1456564-cgeventcreatekeyboardevent?language=objc)
 ///
+@MainActor
 public class HIDCGEventListener {
     private class Context {
         var tap: CFMachPort?
