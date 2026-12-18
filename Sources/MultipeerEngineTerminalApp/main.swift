@@ -16,7 +16,7 @@ import Foundation
 import MultipeerEngine
 import TerminalUtility
 
-struct App: ParsableCommand, Sendable {
+struct App: ParsableCommand {
     static var configuration: CommandConfiguration {
         CommandConfiguration(
             commandName: "MPEngine terminal app.",
@@ -25,7 +25,7 @@ struct App: ParsableCommand, Sendable {
         )
     }
     
-    enum Mode: String, ExpressibleByArgument {
+    enum Mode: String, ExpressibleByArgument, Sendable {
         case browser
         case advertiser
     }
@@ -45,11 +45,9 @@ struct App: ParsableCommand, Sendable {
     )
     var isDebugMode = false
     
-    class Helpers: Codable {
+    @MainActor
+    final class Helpers {
         static let shared = Helpers()
-        func encode(to encoder: any Encoder) throws {}
-        
-        required init(from decoder: any Decoder) throws {}
         
         init() {}
 
@@ -62,14 +60,18 @@ struct App: ParsableCommand, Sendable {
         print("serviceName: \(serviceName)")
         print("isDebugMode: \(isDebugMode)")
         
-        Task {
+        // Capture `Sendable` values (rather than `self`) for the main actor task.
+        let mode = mode
+        let name = name
+        let serviceName = serviceName
+        Task { @MainActor in
             let engine = MPEngine(displayName: name)
             
             switch mode {
             case .browser:
             
                 let browser = engine.startBrowsing(serviceName: serviceName)
-                await browser.dataStore.$advertisedServices
+                browser.dataStore.$advertisedServices
                     .receive(on: DispatchQueue.main)
                     .sink { services in
                         print("found services: \(services)")
@@ -82,7 +84,7 @@ struct App: ParsableCommand, Sendable {
                         MPEngine.Advertiser.DiscoveryInfo.activityKey: "Tic Tac Toe"
                     ]
                 )
-                await advertiser.dataStore.$invitations
+                advertiser.dataStore.$invitations
                     .receive(on: DispatchQueue.main)
                     .sink { invitations in
                         print("did receive invitations: \(invitations)")
@@ -97,7 +99,7 @@ struct App: ParsableCommand, Sendable {
                     }
                     .store(in: &Helpers.shared.subscriptions)
                 
-                await engine.dataStore.$payloads
+                engine.dataStore.$payloads
                     .receive(on: DispatchQueue.main)
                     .sink { payloads in
                         guard let first = payloads.first else {

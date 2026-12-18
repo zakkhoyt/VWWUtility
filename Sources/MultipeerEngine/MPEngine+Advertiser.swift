@@ -9,10 +9,11 @@ import BaseUtility
 import Collections
 import Combine
 import Foundation
-import MultipeerConnectivity
+@preconcurrency import MultipeerConnectivity
 
 extension MPEngine {
-    public final class Advertiser: NSObject, Sendable {
+    @MainActor
+    public final class Advertiser: NSObject {
         // MARK: Nested Types
         
         public enum DiscoveryInfo: Sendable {
@@ -26,7 +27,8 @@ extension MPEngine {
             case failed(any Error)
         }
         
-        public final class Invititation: Sendable, Hashable, Identifiable, CustomStringConvertible {
+        @MainActor
+        public final class Invititation: @MainActor Hashable, Identifiable, @MainActor CustomStringConvertible {
             // public enum Response: Hashable, Identifiable, CustomStringConvertible {
             public enum Response: CustomStringConvertible {
                 case noResponse
@@ -90,7 +92,8 @@ extension MPEngine {
             }
         }
         
-        public actor DataStore {
+        @MainActor
+        public final class DataStore {
             @Published
             public private(set) var state: State = .stopped
             
@@ -221,13 +224,16 @@ extension MPEngine {
     }
 }
 
-extension MPEngine.Advertiser: MCNearbyServiceAdvertiserDelegate {
+// `@preconcurrency`: `MultipeerConnectivity` isn't annotated for concurrency, and `invitationHandler` is a non-`Sendable`
+// closure that must be stored in the main actor isolated `Invititation`. The delegate methods are therefore isolated to
+// the main actor, and the runtime verifies that the framework calls them there.
+extension MPEngine.Advertiser: @preconcurrency MCNearbyServiceAdvertiserDelegate {
     // Advertising did not start due to an error.
     public func advertiser(
         _ advertiser: MCNearbyServiceAdvertiser,
         didNotStartAdvertisingPeer error: any Error
     ) {
-        Task {
+        Task { @MainActor in
 //            dataStore.state = .failed(error)
             await dataStore.setState(.failed(error))
             
@@ -254,7 +260,7 @@ extension MPEngine.Advertiser: MCNearbyServiceAdvertiserDelegate {
             "<nil>"
         }
 
-        Task {
+        Task { @MainActor in
             await dataStore.appendInvitation(
                 Invititation(
                     peerID: peerID,

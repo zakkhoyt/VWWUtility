@@ -17,7 +17,7 @@ public enum Shell {}
 
 extension Shell {
     // TODO: Replace function bodies with this struct
-    public struct Command {
+    public struct Command: Sendable {
         public let executableURL: URL
         public let currentDirectoryURL: URL?
         public let arguments: [String]

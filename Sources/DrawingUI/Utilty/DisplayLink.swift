@@ -9,7 +9,8 @@ import Combine
 import Foundation
 
 // A publisher that emits new values when the system is about to update the display.
-public final class DisplayLink: Publisher {
+@MainActor
+public final class DisplayLink: @MainActor Publisher {
     public typealias Output = Frame
     public typealias Failure = Never
 
@@ -58,7 +59,7 @@ public final class DisplayLink: Publisher {
 
 extension DisplayLink {
     // Represents a frame that is about to be drawn
-    public struct Frame {
+    public struct Frame: Sendable {
         // The system timestamp for the frame to be drawn
         public var timestamp: TimeInterval
 
@@ -102,6 +103,7 @@ import QuartzCore
 
 /// DisplayLink is used to hook into screen refreshes.
 extension DisplayLink {
+    @MainActor
     fileprivate final class PlatformDisplayLink {
         /// The callback to call for each frame.
         var onFrame: ((Frame) -> Void)?
@@ -129,7 +131,7 @@ extension DisplayLink {
             }
         }
 
-        deinit {
+        isolated deinit {
             displayLink.invalidate()
         }
 
@@ -157,6 +159,7 @@ import CoreVideo
 
 extension DisplayLink {
     /// DisplayLink is used to hook into screen refreshes.
+    @MainActor
     fileprivate final class PlatformDisplayLink {
         /// The callback to call for each frame.
         var onFrame: ((Frame) -> Void)?
@@ -221,6 +224,7 @@ import Foundation
 
 extension DisplayLink {
     /// DisplayLink is used to hook into screen refreshes.
+    @MainActor
     fileprivate final class PlatformDisplayLink {
         private var timer: Timer?
 

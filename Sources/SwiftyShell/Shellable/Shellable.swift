@@ -43,7 +43,7 @@ public protocol Shellable {
     ///   - completion: A completion handler. Called after the process terminates.
     static func process(
         command: Shell.Command,
-        completion: @escaping (Result<Shell.Response, Shell.Error>) -> Void
+        completion: @escaping @Sendable (Result<Shell.Response, Shell.Error>) -> Void
     ) throws
 
     /// Executes shell command

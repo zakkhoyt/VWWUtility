@@ -1,4 +1,4 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -112,31 +112,16 @@ import PackageDescription
 ///     * Warns about Swift 5 code that will be invalid under the Swift 6 rules.
 ///     * EX: Sendable will be checked but missing Sendable conformances will produce a warning (rather than an error).
 
+/// Swift 6 language mode (set on the package below) already enables ConciseMagicFile, ForwardTrailingClosures,
+/// StrictConcurrency, ImplicitOpenExistentials, BareSlashRegexLiterals, DeprecateApplicationMain,
+/// ImportObjcForwardDeclarations, DisableOutwardActorInference, IsolatedDefaultValues, GlobalConcurrency,
+/// RegionBasedIsolation, InferSendableFromCaptures, DynamicActorIsolation and GlobalActorIsolatedTypesUsability.
+/// Only features that Swift 6 does not turn on need to be listed here.
 let swiftSettings: [SwiftSetting] = [
-    .enableUpcomingFeature("ConciseMagicFile"), // SE-0274
-    .enableUpcomingFeature("ForwardTrailingClosures"), // SE-0286
     .enableUpcomingFeature("ExistentialAny"), // SE-0335
-    .enableUpcomingFeature("StrictConcurrency"), // SE-0337
-    .enableUpcomingFeature("ImplicitOpenExistentials"), // SE-0352
-    .enableUpcomingFeature("BareSlashRegexLiterals"), // SE-0354
-    //    .enableUpcomingFeature("DeprecateApplicationMain"), // SE-0383
-    //    .enableUpcomingFeature("ImportObjcForwardDeclarations"), // SE-0384
-    //    .enableUpcomingFeature("DisableOutwardActorInference"), // SE-0401
     //    .enableUpcomingFeature("InternalImportsByDefault"), // SE-0409
-    //    .enableUpcomingFeature("IsolatedDefaultValues"), // SE-0411
-    //    .enableUpcomingFeature("GlobalConcurrency"), // SE-0412
-    //    .enableUpcomingFeature("RegionBasedIsolation"), // SE-0414
-    //    .enableUpcomingFeature("InferSendableFromCaptures"), // SE-0418
-    //    .enableUpcomingFeature("DynamicActorIsolation"), // SE-0423
-    //    .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"), // SE-0434
     //    .enableUpcomingFeature("MemberImportVisibility"), // SE-0444
     //    .enableUpcomingFeature("NonescapableTypes"), // SE-0446
-        .unsafeFlags(
-            [
-                "-enable-actor-data-race-checks",
-                "-warn-concurrency"
-            ]
-        )
 ]
 #warning("TODO: @zakkhoyt - Update iOS/MacOS")
 #warning("TODO: @zakkhoyt - Add TerminalUtils package")
@@ -245,16 +230,7 @@ let package = Package(
                 "RadixUtilities"
             ],
             exclude: [],
-            resources: [],
-            swiftSettings: [
-                .enableUpcomingFeature("BareSlashRegexLiterals"), // SE-0354
-                .unsafeFlags(
-                    [
-                        "-enable-actor-data-race-checks",
-                        "-warn-concurrency"
-                    ]
-                )
-            ]
+            resources: []
         ),
         .testTarget(
             name: "ANSIUtilitiesTests",
@@ -266,16 +242,7 @@ let package = Package(
                 )
             ],
             exclude: [],
-            resources: [],
-            swiftSettings: [
-                .enableUpcomingFeature("BareSlashRegexLiterals"), // SE-0354
-                .unsafeFlags(
-                    [
-                        "-enable-actor-data-race-checks",
-                        "-warn-concurrency"
-                    ]
-                )
-            ]
+            resources: []
         ),
         .executableTarget(
             name: "EchoPretty",
@@ -584,5 +551,6 @@ let package = Package(
                 .enableUpcomingFeature("ExistentialAny")
             ]
         )
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )

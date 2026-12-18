@@ -1,6 +1,7 @@
 import XCTest
 import SnapshotTesting
 import Foundation
+import os
 
 /// Comprehensive snapshot tests for echo_pretty to ensure no regressions during refactoring.
 ///
@@ -53,8 +54,8 @@ final class EchoPrettySnapshotTests: XCTestCase {
         process.standardError = stderrPipe
         
         // Read pipes asynchronously to avoid deadlock when buffers fill up
-        var stdoutData = Data()
-        var stderrData = Data()
+        let stdoutData = OSAllocatedUnfairLock(initialState: Data())
+        let stderrData = OSAllocatedUnfairLock(initialState: Data())
         
         let stdoutHandle = stdoutPipe.fileHandleForReading
         let stderrHandle = stderrPipe.fileHandleForReading
@@ -64,14 +65,16 @@ final class EchoPrettySnapshotTests: XCTestCase {
         // Read stdout on background queue
         group.enter()
         DispatchQueue.global().async {
-            stdoutData = stdoutHandle.readDataToEndOfFile()
+            let data = stdoutHandle.readDataToEndOfFile()
+            stdoutData.withLock { $0 = data }
             group.leave()
         }
         
         // Read stderr on background queue
         group.enter()
         DispatchQueue.global().async {
-            stderrData = stderrHandle.readDataToEndOfFile()
+            let data = stderrHandle.readDataToEndOfFile()
+            stderrData.withLock { $0 = data }
             group.leave()
         }
         
@@ -82,8 +85,8 @@ final class EchoPrettySnapshotTests: XCTestCase {
             // Wait for all pipe reading to complete
             group.wait()
             
-            let stdout = String(data: stdoutData, encoding: .utf8) ?? ""
-            let stderr = String(data: stderrData, encoding: .utf8) ?? ""
+            let stdout = String(data: stdoutData.withLock { $0 }, encoding: .utf8) ?? ""
+            let stderr = String(data: stderrData.withLock { $0 }, encoding: .utf8) ?? ""
             
             return (stdout, stderr, process.terminationStatus)
         } catch {
