@@ -137,20 +137,22 @@ If a test fails after refactoring:
 
 ## Test Structure
 
-Each test follows this pattern:
+The suite uses `Swift Testing`. Each test follows this pattern:
 
 ```swift
-func testSomething() {
+@Test func testSomething() {
     let args = ["--red", "text", "--default"]
     let result = runEchoPretty(arguments: args)
     
     assertSnapshot(
-        matching: result.stdout,
+        of: result.stdout,
         as: .lines,
         named: "descriptive_name"
     )
 }
 ```
+
+Test functions keep their `test` prefix because the snapshot file names are built from them.
 
 ### Helper Methods
 
@@ -176,6 +178,9 @@ These tests should be run:
 ## Troubleshooting
 
 ### "Could not find echo_pretty executable"
+
+The suite looks for `echo_pretty` next to the test bundle (where `swift test` builds it, including
+with `--scratch-path`), then in `.build/debug`, `.build/release` and the current directory.
 
 **Solution**: Build the project first:
 ```bash
