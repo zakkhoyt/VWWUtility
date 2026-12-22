@@ -1,4 +1,4 @@
-import XCTest
+import Testing
 import SnapshotTesting
 import Foundation
 import os
@@ -7,37 +7,35 @@ import os
 ///
 /// These tests capture the stdout and stderr output of various echo_pretty commands
 /// to ensure the behavior remains consistent after the SwiftArgumentParser refactor.
-final class EchoPrettySnapshotTests: XCTestCase {
+@Suite(.serialized)
+struct EchoPrettySnapshotTests {
     
     // MARK: - Setup
     
     /// Path to the echo_pretty executable
-    var echoPrettyPath: String = ""
+    let echoPrettyPath: String
     
-    override func setUp() {
-        super.setUp()
-        
-        // Determine the path to the echo_pretty executable
-        // In development: .build/debug/echo_pretty or .build/release/echo_pretty
+    init() throws {
+        // Determine the path to the echo_pretty executable.
+        // `swift test` builds it next to the test bundle, wherever the build folder is
+        // (`--scratch-path` included). The `.build` paths cover a manual `swift build`.
         // In CI/CD: Ensure the executable is built first (see SNAPSHOT_TESTING_GUIDE.md)
         let fileManager = FileManager.default
         let currentPath = fileManager.currentDirectoryPath
+        let productsPath = Bundle(for: BundleToken.self).bundleURL.deletingLastPathComponent().path
         
         // Try various possible paths
         let possiblePaths = [
+            "\(productsPath)/echo_pretty",
             "\(currentPath)/.build/debug/echo_pretty",
             "\(currentPath)/.build/release/echo_pretty",
             "\(currentPath)/echo_pretty"
         ]
         
-        for path in possiblePaths {
-            if fileManager.fileExists(atPath: path) {
-                echoPrettyPath = path
-                break
-            }
-        }
-        
-        XCTAssertFalse(echoPrettyPath.isEmpty, "Could not find echo_pretty executable. Please build the project first.")
+        echoPrettyPath = try #require(
+            possiblePaths.first { fileManager.isExecutableFile(atPath: $0) },
+            "Could not find echo_pretty executable. Please build the project first."
+        )
     }
     
     // MARK: - Helper Methods
@@ -90,7 +88,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
             
             return (stdout, stderr, process.terminationStatus)
         } catch {
-            XCTFail("Failed to run echo_pretty: \(error)")
+            Issue.record("Failed to run echo_pretty: \(error)")
             return ("", "", -1)
         }
     }
@@ -111,7 +109,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Basic Color Tests
     
-    func testBasicForegroundColors() {
+    @Test func testBasicForegroundColors() {
         let colors = [
             "red", "green", "blue", "yellow", "cyan", "magenta",
             "white", "black"
@@ -138,7 +136,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testBasicBackgroundColors() {
+    @Test func testBasicBackgroundColors() {
         let colors = [
             "RED", "GREEN", "BLUE", "YELLOW", "CYAN", "MAGENTA",
             "WHITE", "BLACK"
@@ -165,7 +163,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testBrightForegroundColors() {
+    @Test func testBrightForegroundColors() {
         let colors = [
             "red", "green", "blue", "yellow",
             "cyan", "magenta", "white", "black"
@@ -184,7 +182,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func testBrightBackgroundColors() {
+    @Test func testBrightBackgroundColors() {
         let colors = [
             "RED", "GREEN", "BLUE", "YELLOW",
             "CYAN", "MAGENTA", "WHITE", "BLACK"
@@ -205,7 +203,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Font Modifier Tests
     
-    func testFontModifiers() {
+    @Test func testFontModifiers() {
         let modifiers = [
             ("bold", "BOLD text"),
             ("italic", "ITALIC text"),
@@ -233,7 +231,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Combined Color and Font Tests
     
-    func testCombinedColorAndFont() {
+    @Test func testCombinedColorAndFont() {
         let combinations = [
             (["-red", "--bold", "RED BOLD", "--default"], "red_bold"),
             (["-green", "--italic", "GREEN ITALIC", "--default"], "green_italic"),
@@ -255,7 +253,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Complex Text Sequences
     
-    func testMultipleColorTransitions() {
+    @Test func testMultipleColorTransitions() {
         let args = [
             "-red", "R",
             "--default", "-green", "G",
@@ -272,7 +270,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testColoredFlagText() {
+    @Test func testColoredFlagText() {
         let args = ["-red", "--red", "--default"]
         let result = runEchoPretty(arguments: args)
         
@@ -283,7 +281,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testComplexStatusMessage() {
+    @Test func testComplexStatusMessage() {
         let args = [
             "-red", "[FAILED]",
             "--default", ": \"status\": \"404\" ",
@@ -299,7 +297,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testMixedColoredText() {
+    @Test func testMixedColoredText() {
         let args = [
             "-red", "red text",
             "--default", " ",
@@ -317,7 +315,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Cursor Positioning Tests
     
-    func testCursorMovement() {
+    @Test func testCursorMovement() {
         let movements = [
             (["--up", "3", "text"], "cursor_up_3"),
             (["--down", "2", "text"], "cursor_down_2"),
@@ -336,7 +334,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func testCursorVisibility() {
+    @Test func testCursorVisibility() {
         let tests = [
             (["--cursor-hide", "hidden cursor text"], "cursor_hide"),
             (["--cursor-show", "visible cursor text"], "cursor_show")
@@ -355,7 +353,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - 8-bit Color Tests
     
-    func test8BitColors() {
+    @Test func test8BitColors() {
         let testValues = [0, 16, 128, 196, 231, 255]
         
         for value in testValues {
@@ -370,7 +368,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func test8BitBackgroundColors() {
+    @Test func test8BitBackgroundColors() {
         let testValues = [0, 16, 128, 196, 231, 255]
         
         for value in testValues {
@@ -387,7 +385,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - 24-bit RGB Color Tests
     
-    func test24BitColors() {
+    @Test func test24BitColors() {
         let rgbValues = [
             (255, 0, 0, "red"),
             (0, 255, 0, "green"),
@@ -410,7 +408,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func test24BitBackgroundColors() {
+    @Test func test24BitBackgroundColors() {
         let rgbValues = [
             (255, 0, 0, "red"),
             (0, 255, 0, "green"),
@@ -431,7 +429,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Show Flags Tests (stderr output)
     
-    func testShowZshFlag() {
+    @Test func testShowZshFlag() {
         let testCases = [
             (["-red", "red text", "--default", "--show-zsh"], "red_text"),
             (["-green", "green text", "--default", "--show-zsh"], "green_text"),
@@ -458,7 +456,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func testShowBashFlag() {
+    @Test func testShowBashFlag() {
         let testCases = [
             (["-red", "red text", "--default", "--show-bash"], "red_text"),
             (["--bold", "BOLD", "--default", "--show-bash"], "bold")
@@ -482,7 +480,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func testShowSwiftFlag() {
+    @Test func testShowSwiftFlag() {
         let testCases = [
             (["-red", "red text", "--default", "--show-swift"], "red_text"),
             (["--bold", "BOLD", "--default", "--show-swift"], "bold")
@@ -506,7 +504,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         }
     }
     
-    func testShowAllFormatsFlag() {
+    @Test func testShowAllFormatsFlag() {
         let args = ["-red", "red text", "--default", "--show"]
         let result = runEchoPretty(arguments: args)
         
@@ -526,7 +524,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Help and Demo Tests
     
-    func testHelpOutput() {
+    @Test func testHelpOutput() {
         let result = runEchoPretty(arguments: ["--help"])
         
         // Help output goes to stderr with exit code 1
@@ -536,10 +534,10 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "help_output"
         )
         
-        XCTAssertEqual(result.exitCode, 1, "Help should exit with code 1")
+        #expect(result.exitCode == 1, "Help should exit with code 1")
     }
     
-    func testVersionOutput() {
+    @Test func testVersionOutput() {
         let result = runEchoPretty(arguments: ["--version"])
         
         assertSnapshot(
@@ -548,10 +546,10 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "version_output"
         )
         
-        XCTAssertEqual(result.exitCode, 0, "Version should exit with code 0")
+        #expect(result.exitCode == 0, "Version should exit with code 0")
     }
     
-    func testDemoBasicsOutput() {
+    @Test func testDemoBasicsOutput() {
         let result = runEchoPretty(arguments: ["--demo-basics"])
         
         assertSnapshot(
@@ -560,10 +558,10 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "demo_basics_output"
         )
         
-        XCTAssertEqual(result.exitCode, 1, "Demo should exit with code 1")
+        #expect(result.exitCode == 1, "Demo should exit with code 1")
     }
     
-    func testDemoCompareOutput() {
+    @Test func testDemoCompareOutput() {
         let result = runEchoPretty(arguments: ["--demo"])
         
         assertSnapshot(
@@ -572,10 +570,10 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "demo_compare_output"
         )
         
-        XCTAssertEqual(result.exitCode, 1, "Demo should exit with code 1")
+        #expect(result.exitCode == 1, "Demo should exit with code 1")
     }
     
-    func testDemo8BitOutput() {
+    @Test func testDemo8BitOutput() {
         let result = runEchoPretty(arguments: ["--demo-8-bit"])
         
         assertSnapshot(
@@ -584,10 +582,10 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "demo_8bit_output"
         )
         
-        XCTAssertEqual(result.exitCode, 1, "Demo should exit with code 1")
+        #expect(result.exitCode == 1, "Demo should exit with code 1")
     }
     
-    func testDemo24BitOutput() {
+    @Test func testDemo24BitOutput() {
         // Set a seed for deterministic random generation in the demo
         let process = Process()
         process.executableURL = URL(fileURLWithPath: echoPrettyPath)
@@ -613,13 +611,13 @@ final class EchoPrettySnapshotTests: XCTestCase {
                 named: "demo_24bit_output"
             )
             
-            XCTAssertEqual(process.terminationStatus, 1, "Demo should exit with code 1")
+            #expect(process.terminationStatus == 1, "Demo should exit with code 1")
         } catch {
-            XCTFail("Failed to run echo_pretty: \(error)")
+            Issue.record("Failed to run echo_pretty: \(error)")
         }
     }
     
-    func testDemoWebColorsOutput() {
+    @Test func testDemoWebColorsOutput() {
         let result = runEchoPretty(arguments: ["--demo-web-colors"])
         
         assertSnapshot(
@@ -628,12 +626,12 @@ final class EchoPrettySnapshotTests: XCTestCase {
             named: "demo_web_colors_output"
         )
         
-        XCTAssertEqual(result.exitCode, 1, "Demo should exit with code 1")
+        #expect(result.exitCode == 1, "Demo should exit with code 1")
     }
     
     // MARK: - Echo Compatibility Tests
     
-    func testDisableTrailingNewline() {
+    @Test func testDisableTrailingNewline() {
         let args = ["-n", "no newline"]
         let result = runEchoPretty(arguments: args)
         
@@ -644,7 +642,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testDisableEscapeCharacters() {
+    @Test func testDisableEscapeCharacters() {
         let args = ["-E", "literal \\n text"]
         let result = runEchoPretty(arguments: args)
         
@@ -657,7 +655,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Screen and Line Control Tests
     
-    func testClearScreen() {
+    @Test func testClearScreen() {
         let args = ["--clearScreen", "text after clear"]
         let result = runEchoPretty(arguments: args)
         
@@ -668,7 +666,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testEraseLine() {
+    @Test func testEraseLine() {
         let args = ["--eraseLine", "text on cleared line"]
         let result = runEchoPretty(arguments: args)
         
@@ -681,7 +679,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Edge Cases and Complex Scenarios
     
-    func testEmptyString() {
+    @Test func testEmptyString() {
         let args = [""]
         let result = runEchoPretty(arguments: args)
         
@@ -692,7 +690,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testOnlyDefaultFlag() {
+    @Test func testOnlyDefaultFlag() {
         let args = ["--default"]
         let result = runEchoPretty(arguments: args)
         
@@ -703,7 +701,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testMultipleDefaultFlags() {
+    @Test func testMultipleDefaultFlags() {
         let args = ["-red", "red", "--default", "-green", "green", "--default", "--default"]
         let result = runEchoPretty(arguments: args)
         
@@ -714,7 +712,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testMixedTextAndFlags() {
+    @Test func testMixedTextAndFlags() {
         let args = [
             "plain text",
             "-red", "red text",
@@ -732,7 +730,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testLongTextContent() {
+    @Test func testLongTextContent() {
         let longText = String(repeating: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ", count: 10)
         let args = ["-green", longText, "--default"]
         let result = runEchoPretty(arguments: args)
@@ -744,7 +742,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testSpecialCharacters() {
+    @Test func testSpecialCharacters() {
         let args = ["-yellow", "Special: !@#$%^&*()_+-={}[]|:;<>?,./~`", "--default"]
         let result = runEchoPretty(arguments: args)
         
@@ -755,7 +753,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testEscapeSequences() {
+    @Test func testEscapeSequences() {
         let args = ["Text with \\n newline and \\t tab"]
         let result = runEchoPretty(arguments: args)
         
@@ -766,7 +764,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testWithDebugFlag() {
+    @Test func testWithDebugFlag() {
         let args = ["-red", "text", "--default", "--debug"]
         let result = runEchoPretty(arguments: args)
         
@@ -795,7 +793,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
     
     // MARK: - Real-World Use Cases from Issue History
     
-    func testRealWorldExample1() {
+    @Test func testRealWorldExample1() {
         let args = [
             "-red", "R",
             "--default", "-green", "G",
@@ -819,7 +817,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testRealWorldExample2() {
+    @Test func testRealWorldExample2() {
         let args = [
             "-red", "[FAILED]",
             "--default", ": \"status\": \"404\" ",
@@ -841,7 +839,7 @@ final class EchoPrettySnapshotTests: XCTestCase {
         )
     }
     
-    func testRealWorldExample3() {
+    @Test func testRealWorldExample3() {
         let args = [
             "-red", "red text",
             "--default", " ",
@@ -866,77 +864,77 @@ final class EchoPrettySnapshotTests: XCTestCase {
 
     // MARK: - Hyperlink (OSC 8) Tests
 
-    func testHyperlinkMarkdown() {
+    @Test func testHyperlinkMarkdown() {
         let args = ["--link", "[the docs](https://example.com)"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_markdown_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkMarkdownWithTitleAttribute() {
+    @Test func testHyperlinkMarkdownWithTitleAttribute() {
         // The optional Markdown title attribute must be tolerated and discarded.
         let args = ["--link", "[docs](https://x.com \"hover title\")"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_markdown_title_attr_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkHtmlAnchor() {
+    @Test func testHyperlinkHtmlAnchor() {
         // Extra attributes (target, class, quote style) must be tolerated.
         let args = ["--link", "<a class='c' href=\"https://example.com\" target=\"_blank\">Example</a>"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_html_anchor_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkBareUrl() {
+    @Test func testHyperlinkBareUrl() {
         // A bare URL uses the URL itself as the visible title.
         let args = ["--link", "https://example.com"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_bare_url_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkFileUrl() {
+    @Test func testHyperlinkFileUrl() {
         let args = ["--link", "file:///tmp/report.txt"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_file_url_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkInlineEqualsSyntax() {
+    @Test func testHyperlinkInlineEqualsSyntax() {
         let args = ["--link=[docs](https://x.com)"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_inline_equals_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkEmbeddedInText() {
+    @Test func testHyperlinkEmbeddedInText() {
         // A hyperlink is self-closing and must not leak into following arguments.
         let args = ["See ", "--link", "[the docs](https://example.com)", " for details.", "--default"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_embedded_in_text_stdout")
-        XCTAssertEqual(result.exitCode, 0)
+        #expect(result.exitCode == 0)
     }
 
-    func testHyperlinkUnsupportedFallsBackToText() {
+    @Test func testHyperlinkUnsupportedFallsBackToText() {
         // Unrecognized value: printed verbatim on stdout, warning on stderr, exit 0.
         let args = ["--link", "not a link"]
         let result = runEchoPretty(arguments: args)
 
         assertSnapshot(of: result.stdout, as: .lines, named: "hyperlink_unsupported_stdout")
         assertSnapshot(of: result.stderr, as: .lines, named: "hyperlink_unsupported_stderr")
-        XCTAssertEqual(result.exitCode, 0, "Unsupported --link value must not cause a non-zero exit")
+        #expect(result.exitCode == 0, "Unsupported --link value must not cause a non-zero exit")
     }
 
-    func testHyperlinkShowZsh() {
+    @Test func testHyperlinkShowZsh() {
         let args = ["--link", "[the docs](https://example.com)", "--show-zsh"]
         let result = runEchoPretty(arguments: args)
 
@@ -944,3 +942,6 @@ final class EchoPrettySnapshotTests: XCTestCase {
         assertSnapshot(of: result.stderr, as: .lines, named: "hyperlink_show_zsh_stderr")
     }
 }
+
+/// Locates the test bundle, and through it the folder the build put `echo_pretty` in.
+private final class BundleToken {}
