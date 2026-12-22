@@ -185,6 +185,10 @@ let package = Package(
             targets: ["SwiftyShell"]
         ),
         .library(
+            name: "UserDefaultsUtilities",
+            targets: ["UserDefaultsUtilities"]
+        ),
+        .library(
             name: "VWWUtility",
             targets: ["VWWUtility"]
         ),
@@ -489,6 +493,19 @@ let package = Package(
             exclude: [
             ],
             resources: [
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "UserDefaultsUtilities",
+            dependencies: [],
+            resources: [],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "UserDefaultsUtilitiesTests",
+            dependencies: [
+                "UserDefaultsUtilities"
             ],
             swiftSettings: swiftSettings
         ),
