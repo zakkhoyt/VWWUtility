@@ -29,7 +29,7 @@ public final class PersistedValue<Value: Codable & Sendable & Equatable> {
     /// - Parameters:
     ///   - key: The key to load and save under.
     ///   - client: The storage. Defaults to the live standard `UserDefaults`.
-    public init(key: UserDefaultsKey<Value>, client: UserDefaultsClient = .live()) {
+    public init(key: UserDefaultsKey<Value>, client: UserDefaultsClient = .live(domain: .standard)) {
         self.key = key
         self.client = client
         self.value = client.value(for: key)
