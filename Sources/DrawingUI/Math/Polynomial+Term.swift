@@ -9,7 +9,7 @@ import CoreGraphics
 import Foundation
 
 extension Polynomial {
-    public struct Term: CustomStringConvertible {
+    public struct Term: CustomStringConvertible, Sendable {
         public let coefficient: Int
         // TODO: Make this array of chars
         public let variable: String

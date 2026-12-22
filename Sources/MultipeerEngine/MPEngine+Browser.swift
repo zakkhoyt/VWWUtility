@@ -7,9 +7,10 @@
 
 import Combine
 import Foundation
-import MultipeerConnectivity
+@preconcurrency import MultipeerConnectivity
 
 extension MPEngine {
+    @MainActor
     public final class Browser: NSObject {
         // MARK: Nested Types
 
@@ -19,7 +20,8 @@ extension MPEngine {
             case failed(any Error)
         }
 
-        public final class Service: Hashable, Identifiable, CustomStringConvertible {
+        @MainActor
+        public final class Service: @MainActor Hashable, Identifiable, @MainActor CustomStringConvertible {
             // MARK: Nested Types
   
             /// Represents the state of a discovered service
@@ -89,7 +91,8 @@ extension MPEngine {
             }
         }
         
-        public actor DataStore {
+        @MainActor
+        public final class DataStore {
             @Published
             public private(set) var state = State.stopped
 
@@ -247,12 +250,12 @@ extension MPEngine {
 
 extension MPEngine.Browser: MCNearbyServiceBrowserDelegate {
     // Found a nearby advertising peer.
-    public func browser(
+    nonisolated public func browser(
         _ browser: MCNearbyServiceBrowser,
         foundPeer peerID: MCPeerID,
         withDiscoveryInfo info: [String: String]?
     ) {
-        Task {
+        Task { @MainActor in
 //            advertisedServices.append(
             await dataStore.appendAdvertisedService(
                 Service(
@@ -272,7 +275,7 @@ extension MPEngine.Browser: MCNearbyServiceBrowserDelegate {
     }
 
     // A nearby peer has stopped advertising.
-    public func browser(
+    nonisolated public func browser(
         _ browser: MCNearbyServiceBrowser,
         lostPeer peerID: MCPeerID
     ) {
@@ -285,11 +288,11 @@ extension MPEngine.Browser: MCNearbyServiceBrowserDelegate {
     }
 
     // Browsing did not start due to an error.
-    public func browser(
+    nonisolated public func browser(
         _ browser: MCNearbyServiceBrowser,
         didNotStartBrowsingForPeers error: any Error
     ) {
-        Task {
+        Task { @MainActor in
 //            state = .failed(error)
             await dataStore.setState(.failed(error))
             logger.fault(

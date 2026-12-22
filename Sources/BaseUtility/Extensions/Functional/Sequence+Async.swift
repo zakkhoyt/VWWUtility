@@ -29,7 +29,7 @@ extension Sequence {
     /// * [swiftbysundell](https://www.swiftbysundell.com/articles/async-and-concurrent-forEach-and-map/)
     public func forEachAsyncConcurrent(
         _ operation: @escaping @Sendable (Element) async -> Void
-    ) async {
+    ) async where Element: Sendable {
         // A task group automatically waits for all of its
 
         // sub-tasks to complete, while also performing those
@@ -75,8 +75,8 @@ extension Sequence {
     ///
     /// * [swiftbysundell](https://www.swiftbysundell.com/articles/async-and-concurrent-forEach-and-map/)
     public func mapConcurrentAsync<T: Sendable>(
-        _ transform: @escaping (Element) async throws -> T
-    ) async throws -> [T] {
+        _ transform: @escaping @Sendable (Element) async throws -> T
+    ) async throws -> [T] where Element: Sendable {
         let tasks = map { element in
             Task {
                 try await transform(element)
@@ -91,7 +91,7 @@ extension Sequence {
     /// Creates a map extension that uses `AsyncSequence` while preserving order.
     public func mapConcurrentAsync<T: Sendable>(
         _ transform: @escaping @Sendable (Element) async -> T
-    ) async -> [T] {
+    ) async -> [T] where Element: Sendable {
         await withTaskGroup(of: (Int, T).self) { group in
             for (index, element) in self.enumerated() {
                 group.addTask { await (index, transform(element)) }
@@ -136,7 +136,7 @@ extension Sequence {
     /// * [swiftbysundell](https://www.swiftbysundell.com/articles/async-and-concurrent-forEach-and-map/)
     public func compactMapConcurrent<T: Sendable>(
         _ transform: @escaping @Sendable (Element) async throws -> T
-    ) async throws -> [T] {
+    ) async throws -> [T] where Element: Sendable {
         let tasks = compactMap { element in
             Task {
                 try await transform(element)

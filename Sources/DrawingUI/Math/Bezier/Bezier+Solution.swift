@@ -10,7 +10,7 @@ import Foundation
 
 extension Bezier {
     /// Containst the values for in input of T
-    public struct Solution {
+    public struct Solution: Sendable {
         public enum Error: Swift.Error, LocalizedError {
             case inputOutOfRange(t: CGFloat)
             case pointOutOfRange(point: CGPoint)
@@ -63,7 +63,7 @@ extension Bezier {
         /// ]
         public let pointsPyramid: [[CGPoint]]
         
-        public struct PointPyramidRow: Identifiable {
+        public struct PointPyramidRow: Identifiable, Sendable {
             public var id: Int { index }
             public let index: Int
             public let points: [CGPoint]

@@ -8,7 +8,7 @@
 import CoreGraphics
 import Foundation
 
-public struct Line: Identifiable {
+public struct Line: Identifiable, Sendable {
     public var id: CGFloat {
         point0.x + point0.y + point1.x + point1.y
     }

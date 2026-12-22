@@ -36,7 +36,7 @@ public typealias fd = FileDescriptor
 /// - SeeAlso; `FileHandle.standardInput.availableData`
 ///
 ///
-public final class FileDescriptor {
+public final class FileDescriptor: Sendable {
     public static let stdout = FileDescriptor(toStdErr: false)
     public static let stderr = FileDescriptor(toStdErr: true)
     public static let stdin = StandardIn()
@@ -120,8 +120,8 @@ public final class FileDescriptor {
         writeLine(lines.joined(separator: "\n"))
     }
 
-    class StandardError: TextOutputStream {
-        static var shared = StandardError()
+    final class StandardError: TextOutputStream, Sendable {
+        static let shared = StandardError()
 
         func write(_ string: String) {
             do {
@@ -154,9 +154,11 @@ public final class FileDescriptor {
     /// * [rderik](https://rderik.com/blog/building-a-text-based-application-using-swift-and-ncurses/)
     /// (scroll to `Creating the Controller`)
     /// * [swift + c++](https://stackoverflow.com/a/422805/8038820)
-    public class StandardIn {
+    public final class StandardIn: Sendable {
         #if os(macOS)
-        private let listener = HIDCGEventListener()
+        // The event tap lives on the main run loop, so its listener is isolated to the main actor.
+        @MainActor
+        private static let listener = HIDCGEventListener()
         #endif
         
         public enum Error: Swift.Error {
@@ -176,15 +178,17 @@ public final class FileDescriptor {
         public func listen() async throws -> String {
             #if os(macOS)
             try await withCheckedThrowingContinuation { continuation in
-                do {
-                    try listener.start { event in
-                        #if os(macOS)
-                        logger.debug("keypress callback: \(event)")
-                        #endif
-                        continuation.resume(with: .success(event))
+                Task { @MainActor in
+                    do {
+                        try Self.listener.start { event in
+                            #if os(macOS)
+                            logger.debug("keypress callback: \(event)")
+                            #endif
+                            continuation.resume(with: .success(event))
+                        }
+                    } catch {
+                        continuation.resume(throwing: error)
                     }
-                } catch {
-                    continuation.resume(throwing: error)
                 }
             }
             #else

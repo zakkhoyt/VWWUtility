@@ -8,7 +8,7 @@
 import CoreGraphics
 import Foundation
 
-public struct Polynomial: Identifiable, Hashable, CustomStringConvertible {
+public struct Polynomial: Identifiable, Hashable, CustomStringConvertible, Sendable {
     public static func == (lhs: Polynomial, rhs: Polynomial) -> Bool {
         lhs.id == rhs.id
     }

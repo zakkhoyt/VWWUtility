@@ -10,10 +10,9 @@
 
 import Combine
 import Foundation
+import os
 
 // MARK: - Workhorse Functions (not convenience wrappers)
-
-private var subscriptions = Set<AnyCancellable>()
 
 extension Shellable {
     /// The main shell "work" function (others wrap this one).
@@ -34,7 +33,7 @@ extension Shellable {
     ///
     public static func process(
         command: Shell.Command,
-        completion: @escaping (Result<Shell.Response, Shell.Error>) -> Void
+        completion: @escaping @Sendable (Result<Shell.Response, Shell.Error>) -> Void
     ) throws {
         // If we crash due to memory leak, try uncommenting this:
         // defer { try? stdinPipe?.fileHandleForReading.close() }
@@ -68,7 +67,7 @@ extension Shellable {
         let stderrPipe = Pipe()
         process.standardError = stderrPipe
 
-        var stdoutResult = ""
+        let stdoutResult = OSAllocatedUnfairLock(initialState: "")
 
         let group = DispatchGroup()
         group.enter()
@@ -79,7 +78,7 @@ extension Shellable {
                 group.leave()
             } else {
                 if let subresult = String(data: data, encoding: .utf8) {
-                    stdoutResult.append(subresult)
+                    stdoutResult.withLock { $0.append(subresult) }
                     logger.debug("Decoded subresult \(subresult.count))")
                 } else {
                     logger.fault("Failed to decode subresult")
@@ -201,7 +200,7 @@ extension Shellable {
                 process: terminatedProcess,
                 stdinPipe: command.stdinPipe,
 //                stdout: command.redirectToPipe ? nil : stdoutPipe.trimmedString,
-                stdout: command.redirectToPipe ? nil : stdoutResult,
+                stdout: command.redirectToPipe ? nil : stdoutResult.withLock { $0 },
                 stderr: stderrPipe.trimmedString
             )
 
@@ -211,6 +210,8 @@ extension Shellable {
             case .exit:
                 break
             case .uncaughtSignal:
+                break
+            @unknown default:
                 break
             }
 

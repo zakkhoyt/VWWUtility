@@ -12,7 +12,7 @@ import BaseUtility
 import Collections
 import Combine
 import Foundation
-import MultipeerConnectivity
+@preconcurrency import MultipeerConnectivity
 
 public protocol PayloadRepresentable: Identifiable, Hashable {
     var id: UUID { get }
@@ -21,8 +21,9 @@ public protocol PayloadRepresentable: Identifiable, Hashable {
     var date: Date { get }
 }
 
-public final class MPEngine: NSObject, Sendable {
-    public enum Encryption: @unchecked Sendable {
+@MainActor
+public final class MPEngine: NSObject {
+    public enum Encryption: Sendable {
         /// Session prefers encryption but will accept unencrypted connections.
         case optional
         
@@ -105,7 +106,8 @@ public final class MPEngine: NSObject, Sendable {
         }
     }
     
-    public actor DataStore {
+    @MainActor
+    public final class DataStore {
 //        @Published
 //        public private(set) var state: State = .stopped
 //
@@ -221,23 +223,21 @@ public final class MPEngine: NSObject, Sendable {
         advertiser.startAdvertising()
         self.advertiser = advertiser
         
-        Task {
-            await advertiser.dataStore.$invitations.sink { [weak self] invitations in
-                guard let self else { return }
-                
-                Task {
-                    // Auto accept invitation if configuration supports it.
-                    if ProcessInfo.processInfo.arguments.contains("--advertiser-auto-accept-invitataions") {
-                        for item in invitations {
-                            if case .noResponse = item.response {
-                                self.respond(invitation: item, accept: true)
-                            }
+        advertiser.dataStore.$invitations.sink { [weak self] invitations in
+            guard let self else { return }
+            
+            Task {
+                // Auto accept invitation if configuration supports it.
+                if ProcessInfo.processInfo.arguments.contains("--advertiser-auto-accept-invitataions") {
+                    for item in invitations {
+                        if case .noResponse = item.response {
+                            self.respond(invitation: item, accept: true)
                         }
                     }
                 }
             }
-            .store(in: &subscriptions)
         }
+        .store(in: &subscriptions)
         
         return advertiser
     }
@@ -343,7 +343,7 @@ public final class MPEngine: NSObject, Sendable {
         try send(data: data)
         
         Task {
-            await dataStore.prependPayload(
+            dataStore.prependPayload(
                 Payload(
                     connectedPeer: Peer(peerID: peerID),
                     text: text,
@@ -364,14 +364,14 @@ public final class MPEngine: NSObject, Sendable {
 
 extension MPEngine: MCSessionDelegate {
     // Remote peer changed state.
-    public func session(
+    nonisolated public func session(
         _ session: MCSession,
         peer peerID: MCPeerID,
         didChange state: MCSessionState
     ) {
         let connectedPeer = Peer(peerID: peerID)
         
-        Task {
+        Task { @MainActor in
             logger.debug(
                 """
                 \(#function, privacy: .public):#\(#line) - \
@@ -382,11 +382,11 @@ extension MPEngine: MCSessionDelegate {
 
             switch state {
             case .notConnected:
-                await dataStore.removeConnectedPeer(connectedPeer)
+                dataStore.removeConnectedPeer(connectedPeer)
             case .connecting:
-                await dataStore.removeConnectedPeer(connectedPeer)
+                dataStore.removeConnectedPeer(connectedPeer)
             case .connected:
-                await dataStore.insertConnectedPeer(connectedPeer, payloads: [])
+                dataStore.insertConnectedPeer(connectedPeer, payloads: [])
             @unknown default:
                 break
             }
@@ -397,7 +397,7 @@ extension MPEngine: MCSessionDelegate {
     }
     
     // Received data from remote peer.
-    public func session(
+    nonisolated public func session(
         _ session: MCSession,
         didReceive data: Data,
         fromPeer peerID: MCPeerID
@@ -416,8 +416,8 @@ extension MPEngine: MCSessionDelegate {
             return
         }
         
-        Task {
-            await dataStore.prependPayload(
+        Task { @MainActor in
+            dataStore.prependPayload(
                 Payload(
                     connectedPeer: Peer(peerID: peerID),
                     text: text,
@@ -428,7 +428,7 @@ extension MPEngine: MCSessionDelegate {
     }
     
     // Received a byte stream from remote peer.
-    public func session(
+    nonisolated public func session(
         _ session: MCSession,
         didReceive stream: InputStream,
         withName streamName: String,
@@ -445,7 +445,7 @@ extension MPEngine: MCSessionDelegate {
     }
     
     // Start receiving a resource from remote peer.
-    public func session(
+    nonisolated public func session(
         _ session: MCSession,
         didStartReceivingResourceWithName resourceName: String,
         fromPeer peerID: MCPeerID,
@@ -464,7 +464,7 @@ extension MPEngine: MCSessionDelegate {
     // Finished receiving a resource from remote peer and saved the content
     // in a temporary location - the app is responsible for moving the file
     // to a permanent location within its sandbox.
-    public func session(
+    nonisolated public func session(
         _ session: MCSession,
         didFinishReceivingResourceWithName resourceName: String,
         fromPeer peerID: MCPeerID,

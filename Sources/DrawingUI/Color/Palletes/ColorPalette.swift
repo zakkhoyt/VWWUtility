@@ -168,8 +168,8 @@ extension ColorPalette: CaseIterable {
 /// Describes a 2 dimensional color palette where the input is a value
 /// between 0...1 and the output is a `Color` and is interpolated from
 /// a few key-colors.
-public struct ColorPalette {
-    public struct KeyColor {
+public struct ColorPalette: Sendable {
+    public struct KeyColor: Sendable {
         
 #warning("""
 FIXME: zakkhoyt - ColorPaletteView: Due to issues converting Color to rgba on macOS, 
