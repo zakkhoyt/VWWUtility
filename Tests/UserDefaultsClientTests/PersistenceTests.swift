@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UserDefaultsUtilities
+@testable import UserDefaultsClient
 
 private struct Settings: Codable, Sendable, Equatable {
     var volume: Double = 0.5
@@ -22,7 +22,7 @@ private struct Settings: Codable, Sendable, Equatable {
 
 private let settingsKey = UserDefaultsKey(name: "settings", defaultValue: Settings())
 
-@Suite struct UserDefaultsClientTests {
+@Suite struct UserDefaultsKeyTests {
     @Test func roundTrip() {
         let client = UserDefaultsClient.inMemory()
         client.set(Settings(volume: 0.9, showMeters: false), for: settingsKey)
@@ -35,13 +35,13 @@ private let settingsKey = UserDefaultsKey(name: "settings", defaultValue: Settin
 
     @Test func defaultWhenCorrupt() {
         let client = UserDefaultsClient.inMemory()
-        client.setData(Data("not json".utf8), settingsKey.name)
+        client.set(Data("not json".utf8), settingsKey.name)
         #expect(client.value(for: settingsKey) == Settings())
     }
 
     @Test func oldDataMissingFieldKeepsOtherValues() {
         let client = UserDefaultsClient.inMemory()
-        client.setData(Data(#"{"volume":0.8}"#.utf8), settingsKey.name)
+        client.set(Data(#"{"volume":0.8}"#.utf8), settingsKey.name)
         #expect(client.value(for: settingsKey) == Settings(volume: 0.8, showMeters: true))
     }
 
@@ -53,9 +53,9 @@ private let settingsKey = UserDefaultsKey(name: "settings", defaultValue: Settin
     }
 
     @Test func liveUsesUserDefaultsSuite() {
-        let suite = "UserDefaultsUtilitiesTests.\(UUID().uuidString)"
+        let suite = "UserDefaultsClientTests.\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let client = UserDefaultsClient.live(suiteName: suite)
+        let client = UserDefaultsClient.live(domain: .suite(name: suite))
         client.set(Settings(volume: 0.2, showMeters: false), for: settingsKey)
         #expect(client.value(for: settingsKey) == Settings(volume: 0.2, showMeters: false))
     }

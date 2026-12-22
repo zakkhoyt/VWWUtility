@@ -20,7 +20,7 @@ public struct UserDefault<Value: Codable & Sendable>: Sendable {
     /// - Parameters:
     ///   - key: The key to read and write.
     ///   - client: The storage. Defaults to the live standard `UserDefaults`.
-    public init(_ key: UserDefaultsKey<Value>, client: UserDefaultsClient = .live()) {
+    public init(_ key: UserDefaultsKey<Value>, client: UserDefaultsClient = .live(domain: .standard)) {
         self.key = key
         self.client = client
     }
