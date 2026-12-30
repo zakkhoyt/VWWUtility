@@ -153,6 +153,10 @@ let package = Package(
             targets: ["CodableUtilities"]
         ),
         .library(
+            name: "ColorUtilities",
+            targets: ["ColorUtilities"]
+        ),
+        .library(
             name: "DrawingUI",
             targets: ["DrawingUI"]
         ),
@@ -344,9 +348,22 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "ColorUtilities",
+            dependencies: [],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "ColorUtilitiesTests",
+            dependencies: [
+                "ColorUtilities"
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "DrawingUI",
             dependencies: [
-                "BaseUtility"
+                "BaseUtility",
+                "ColorUtilities"
             ],
             exclude: [
                 "Color/Palletes/references/"

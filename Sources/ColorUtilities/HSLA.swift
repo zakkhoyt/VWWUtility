@@ -1,15 +1,21 @@
 //
-// HSLA.swift
-// ColorPicKitExample
+//  HSLA.swift
 //
-// Created by Zakk Hoyt on 10/22/16.
-// Copyright © 2016 Zakk Hoyt. All rights reserved.
+//  Created by Zakk Hoyt on 10/22/16.
+//  Copyright © 2016 Zakk Hoyt. All rights reserved.
 //
 
 import CoreGraphics
 
-/// Represents the HSLA color space
-public struct HSLA {
+/// Represents the HSLA (Hue, Saturation, Lightness, Alpha) color space.
+///
+/// HSLA is similar to HSBA but uses lightness instead of brightness. Pure colors occur at L=0.5,
+/// with L=0 being black and L=1 being white. This matches CSS color specifications.
+///
+/// For detailed information and differences from HSBA, see <doc:HSLA>.
+///
+/// - SeeAlso: <doc:HSLA>, <doc:HSBA>, <doc:RGBA>
+public struct HSLA: Equatable, Sendable {
     public var hue: CGFloat
     public var saturation: CGFloat
     public var lightness: CGFloat
@@ -33,7 +39,7 @@ public struct HSLA {
             "alpha: " + String(format: "%.2f", alpha)
     }
     
-    // MARK: Converstions
+    // MARK: Conversions
 
     public var rgba: RGBA {
         func hueToRGB(iv1: CGFloat, iv2: CGFloat, ivH: CGFloat) -> CGFloat {

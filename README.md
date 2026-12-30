@@ -64,7 +64,7 @@ swift package \
    * [ ] Remove intersection with BaseUtility
    * [ ] set up tests
 * [ ] RadixUtils from Module
-* [ ] ColorUtils from DrawingUI?
+* [X] ColorUtils from DrawingUI: `ColorUtilities`. `DrawingUI` re-exports it
 * [ ] ShellUtils from TermTools
 * [ ] SystemSettings form BaseUtility
 * [ ] Swift6

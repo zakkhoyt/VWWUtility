@@ -2,12 +2,12 @@
 
 ## Overview
 
-Here is some info about the Color utilities (TODO)
+The color space types and conversions live in the `ColorUtilities` module, which `DrawingUI` re-exports. `ColorPalette` lives here.
 
 ### Color Spaces
 Code to convert a `UIColor` to or from:
 * `RGBA`
-* `HSVA`
+* `HSBA`
 * `HSLA`
 * `CMYKA`
 * `YUVA`

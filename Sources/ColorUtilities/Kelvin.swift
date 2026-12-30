@@ -1,23 +1,50 @@
 //
-// Kelvin.swift
-// Multislider
+//  Kelvin.swift
 //
-// Created by Zakk Hoyt on 2/24/18.
-// Copyright © 2018 Zakk Hoyt. All rights reserved.
+//  Created by Zakk Hoyt on 2/24/18.
+//  Copyright © 2018 Zakk Hoyt. All rights reserved.
 //
-// https://gist.github.com/paulkaplan/5184275
+//  https://gist.github.com/paulkaplan/5184275
 
 import CoreGraphics
 
-/// Represents the Kelvin color space
-public struct Kelvin {
+/// Represents color temperature in the Kelvin scale.
+///
+/// The Kelvin color temperature scale represents the color of light emitted by an ideal blackbody
+/// radiator at a given temperature. This is crucial for lighting applications, allowing precise
+/// control of "warm" (lower Kelvin) to "cool" (higher Kelvin) light tones.
+///
+/// Supported temperature range: 1200K to 12000K
+///
+/// For detailed information about color temperature, the Planckian locus algorithm,
+/// and lighting presets, see <doc:Kelvin>.
+///
+/// ## Example
+///
+/// ```swift
+/// // Create using predefined constants
+/// let warm = Kelvin(degrees: Kelvin.tungsten)   // 2700K - Incandescent bulb
+/// let cool = Kelvin(degrees: Kelvin.daylight)   // 6500K - Overcast daylight
+///
+/// // Convert to RGB
+/// let warmColor = warm.rgba
+/// let coolColor = cool.rgba
+///
+/// // Custom temperature
+/// let custom = Kelvin(degrees: 5000)
+/// ```
+///
+/// - SeeAlso: <doc:Kelvin>, <doc:KKelvin>, <doc:RGBA>
+public struct Kelvin: Equatable, Sendable {
     public static let minimumDegrees: CGFloat = 1200
     public static let maximumDegrees: CGFloat = 12000 // 6500
 
     public static let candle: CGFloat = 1900
     public static let tungsten: CGFloat = 2700
     public static let halogen: CGFloat = 3400
-    public static let flourescent: CGFloat = 4200
+    public static let fluorescent: CGFloat = 4200
+    @available(*, deprecated, renamed: "fluorescent")
+    public static let flourescent: CGFloat = fluorescent
     public static let sunlight: CGFloat = 5500
     public static let daylight: CGFloat = 6500
 

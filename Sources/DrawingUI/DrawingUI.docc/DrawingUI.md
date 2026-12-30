@@ -10,7 +10,7 @@ A collection of tools to assist with the mathematics of vector graphics. Tools f
 
 ### Colors
 
-- ``RGBA``
+- <doc:Color>
 
 
 

@@ -1,13 +1,21 @@
 //
-// CMYKA.swift
+//  CMYKA.swift
 //
-// Created by Zakk Hoyt on 10/22/16.
-// Copyright © 2016 Zakk Hoyt. All rights reserved.
+//  Created by Zakk Hoyt on 10/22/16.
+//  Copyright © 2016 Zakk Hoyt. All rights reserved.
 //
 
 import CoreGraphics
 
-public struct CMYKA {
+/// Represents the CMYKA (Cyan, Magenta, Yellow, Key/Black, Alpha) color space.
+///
+/// CMYKA is a subtractive color model primarily used in printing. Unlike RGB which adds light,
+/// CMYK subtracts light by using inks that absorb specific wavelengths.
+///
+/// For detailed information, see <doc:CMYKA>.
+///
+/// - SeeAlso: <doc:CMYKA>, <doc:RGBA>
+public struct CMYKA: Equatable, Sendable {
     public var cyan: CGFloat
     public var magenta: CGFloat
     public var yellow: CGFloat
@@ -42,7 +50,7 @@ public struct CMYKA {
         return RGBA(red: red, green: green, blue: blue, alpha: alpha)
     }
 
-    // MARK: Converstions
+    // MARK: Conversions
 
     public var hsba: HSBA {
         rgba.hsba

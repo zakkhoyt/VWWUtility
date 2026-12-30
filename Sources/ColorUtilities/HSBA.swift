@@ -1,14 +1,38 @@
 //
-// HSBA.swift
+//  HSBA.swift
 //
-// Created by Zakk Hoyt on 10/22/16.
-// Copyright © 2016 Zakk Hoyt. All rights reserved.
+//  Created by Zakk Hoyt on 10/22/16.
+//  Copyright © 2016 Zakk Hoyt. All rights reserved.
 //
 
 import CoreGraphics
 
-/// Represents the HSBA color space
-public struct HSBA {
+/// Represents the HSBA (Hue, Saturation, Brightness, Alpha) color space.
+///
+/// HSBA (also known as HSV - Hue, Saturation, Value) is a cylindrical color model that represents
+/// colors in terms of their hue (color type), saturation (color intensity), and brightness (lightness).
+/// This model is more intuitive for color selection and manipulation than RGB.
+///
+/// For detailed information about the HSBA color space, including conversion mathematics,
+/// color scheme generation, and usage examples, see <doc:HSBA>.
+///
+/// ## Example
+///
+/// ```swift
+/// // Create an HSBA color
+/// let color = HSBA(hue: 0.5, saturation: 0.8, brightness: 0.7, alpha: 1.0)
+///
+/// // Convert to RGB
+/// let rgba = color.rgba
+///
+/// // Create complementary color
+/// let complementary = HSBA(hue: (color.hue + 0.5).truncatingRemainder(dividingBy: 1.0),
+///                           saturation: color.saturation,
+///                           brightness: color.brightness)
+/// ```
+///
+/// - SeeAlso: <doc:HSBA>, <doc:RGBA>, <doc:HSLA>
+public struct HSBA: Equatable, Sendable {
     public var hue: CGFloat
     public var saturation: CGFloat
     public var brightness: CGFloat
@@ -32,7 +56,7 @@ public struct HSBA {
             "alpha: " + String(format: "%.2f", alpha)
     }
     
-    // MARK: Converstions
+    // MARK: Conversions
 
     public var rgba: RGBA {
         // http://www.easyrgb.com/en/math.php
