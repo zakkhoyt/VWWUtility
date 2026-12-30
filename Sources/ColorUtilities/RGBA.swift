@@ -12,8 +12,28 @@ protocol RGBHexStringConvertible {
     var hexString: String { get }
 }
 
-/// Represents the RGBA color space
-public struct RGBA {
+/// Represents the RGBA (Red, Green, Blue, Alpha) color space.
+///
+/// RGBA is an additive color model where colors are represented as combinations of red, green,
+/// and blue light intensities, plus an alpha channel for transparency. This is the most common
+/// color space for digital displays and image processing.
+///
+/// For detailed information about the RGBA color space, including mathematical foundations,
+/// conversion formulas, and usage examples, see <doc:RGBA>.
+///
+/// ## Example
+///
+/// ```swift
+/// // Create an RGBA color
+/// let red = RGBA(red: 1.0, green: 0.0, blue: 0.0, alpha: 1.0)
+///
+/// // Convert to other color spaces
+/// let hsba = red.hsba
+/// let hsla = red.hsla
+/// ```
+///
+/// - SeeAlso: <doc:RGBA>, <doc:HSBA>, <doc:CMYKA>
+public struct RGBA: Equatable, Sendable {
     public var red: CGFloat
     public var green: CGFloat
     public var blue: CGFloat
@@ -66,7 +86,7 @@ public struct RGBA {
                 hue = (2.0 / 3.0) + deltaGreen - deltaRed
             }
             
-            hue = min(max(hue, 0), 1)
+            if hue < 0 { hue += 1 }
         }
         return HSBA(
             hue: hue,
@@ -109,7 +129,7 @@ public struct RGBA {
                 hue = (2.0 / 3.0) + deltaGreen - deltaRed
             }
 
-            hue = min(max(hue, 0), 1)
+            if hue < 0 { hue += 1 }
         }
         
         return HSLA(
@@ -132,32 +152,10 @@ public struct RGBA {
     }
 
     public var yuva: YUVA {
-        // http://www.pcmag.com/encyclopedia/term/55166/yuv-rgb-conversion-formulas
-        // http://www.equasys.de/colorconversion.html
-
-//        // Multiply matrices
-//        let y = rgba.red * 0.299 + rgba.green * 0.587 + rgba.blue * 0.114
-//        let u = rgba.red * -0.147 + rgba.green * -0.289 + rgba.blue * 0.436 + 0.5
-//        let v = rgba.red * 0.615 + rgba.green * -0.515 + rgba.blue * -0.100 + 0.5
-//        let yuva = YUVA(y: y, u: u, v: v, alpha: rgba.alpha)
-//        return yuva
-
-        //        // https://en.wikipedia.org/wiki/YCbCr
-        //        // YPbPr
-        //        // Multiply matrices
-        //        let y = rgba.red * 0.299 +      rgba.green * 0.587 +        rgba.blue * 0.114      // 0.0 ... 1.0
-        //        let u = rgba.red * -0.168736 +  rgba.green * -0.331264 +    rgba.blue * 0.5        // 0.0 ... 1.0
-        //        var v = rgba.red * 0.5 +        rgba.green * -0.418688 +    rgba.blue * -0.081312  // -0.5 ... 0.5
-        //        v = v + 0.5
-        //        let yuva = YUVA(y: y, u: u, v: v, alpha: rgba.alpha)
-        //        return yuva
-
         // https://en.wikipedia.org/wiki/YCbCr
-        // YPbPr
-        // Multiply matrices
-        let y = red * 0.299 + green * 0.587 + blue * 0.114 // 0.0 ... 1.0
-        let u = (red * -0.168736 + green * -0.331264 + blue * 0.5) + 0.5 // 0.0 ... 1.0
-        let v = (red * 0.5 + green * -0.418688 + blue * -0.081312) + 0.5 // -0.5 ... 0.5
+        let y = red * 0.299 + green * 0.587 + blue * 0.114
+        let u = (red * -0.168736 + green * -0.331264 + blue * 0.5) + 0.5
+        let v = (red * 0.5 + green * -0.418688 + blue * -0.081312) + 0.5
         let yuva = YUVA(y: y, u: u, v: v, alpha: alpha)
         return yuva
     }
@@ -187,67 +185,30 @@ extension RGBA: ColorString {
 }
 
 extension RGBA {
-    /// Interpolates between `color1` and `color2` using `portion` which
-    /// is a `Double` in `0.0...1.0`
+    /// Linearly interpolates between two colors.
+    /// - Parameters:
+    ///   - portion: How far to move from `rgba1` (`0.0`) toward `rgba2` (`1.0`).
+    ///   - rgba1: The color returned when `portion` is `0.0`.
+    ///   - rgba2: The color returned when `portion` is `1.0`.
+    ///   - includeAlpha: Interpolates alpha when `true`. Otherwise the result is opaque.
     public static func interpolate(
         portion: Double,
         rgba1: RGBA,
         rgba2: RGBA,
         includeAlpha: Bool = false
     ) -> RGBA {
-        RGBA(
-//            red: Double.interpolate(percent: portion, lower: rgba1.red, upper: rgba2.red),
-//            green: Double.interpolate(percent: portion, lower: rgba1.green, upper: rgba2.green),
-//            blue: Double.interpolate(percent: portion, lower: rgba1.blue, upper: rgba2.blue),
-//            red: Double.project(
-//                value: portion,
-//                lowerBoundIn: 0.0,
-//                upperBoundIn: 1.0,
-//                lowerBoundOut: rgba1.red,
-//                upperBoundOut: rgba2.red
-//            ),
-//            green: Double.project(
-//                value: portion,
-//                lowerBoundIn: 0.0,
-//                upperBoundIn: 1.0,
-//                lowerBoundOut: rgba1.green,
-//                upperBoundOut: rgba2.green
-//            ),
-//            blue: Double.project(
-//                value: portion,
-//                lowerBoundIn: 0.0,
-//                upperBoundIn: 1.0,
-//                lowerBoundOut: rgba1.blue,
-//                upperBoundOut: rgba2.blue
-//            ),
-            red: Double.project(
-                value: portion,
-                lowerBoundIn: 0.0,
-                upperBoundIn: 1.0,
-                lowerBoundOut: rgba1.red,
-                upperBoundOut: rgba2.red
-            ),
-            green: Double.project(
-                value: portion,
-                lowerBoundIn: 0.0,
-                upperBoundIn: 1.0,
-                lowerBoundOut: rgba1.green,
-                upperBoundOut: rgba2.green
-            ),
-            blue: Double.project(
-                value: portion,
-                lowerBoundIn: 0.0,
-                upperBoundIn: 1.0,
-                lowerBoundOut: rgba1.blue,
-                upperBoundOut: rgba2.blue
-            ),
-
-            alpha: includeAlpha ? Double.interpolate(percent: portion, lower: rgba1.alpha, upper: rgba2.alpha) : 1.0
+        func lerp(_ lower: CGFloat, _ upper: CGFloat) -> CGFloat {
+            lower + (upper - lower) * portion
+        }
+        return RGBA(
+            red: lerp(rgba1.red, rgba2.red),
+            green: lerp(rgba1.green, rgba2.green),
+            blue: lerp(rgba1.blue, rgba2.blue),
+            alpha: includeAlpha ? lerp(rgba1.alpha, rgba2.alpha) : 1.0
         )
     }
-    
-    /// Interpolates between `color1` and `color2` using `portion` which
-    /// is a `Double` in `0.0...1.0`
+
+    /// Linearly interpolates from this color toward `rgba`. See ``interpolate(portion:rgba1:rgba2:includeAlpha:)``.
     public func interpolating(
         portion: Double,
         rgba: RGBA,
@@ -256,4 +217,3 @@ extension RGBA {
         RGBA.interpolate(portion: portion, rgba1: self, rgba2: rgba, includeAlpha: includeAlpha)
     }
 }
-//

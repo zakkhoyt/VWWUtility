@@ -1,7 +1,3 @@
-
-
-import DrawingUI
-
 public struct WebColor: CaseIterable {
     
     // MARK: Implements CaseIterable
@@ -23,15 +19,8 @@ public struct WebColor: CaseIterable {
     public var hexString: String {
         item.hexString
     }
-    /// Updates a `Routine.AlarmRoutine`
-    ///
-    /// Writes the alarm to our backend using an `HTTP` API (which returns a `dataVersion`),
-    /// then confirms that `dataVersion` makes it into the shadow.
-    ///
-    /// - Important: This implementation takes a different approach to ensuring that `dataVersion`
-    /// makes it to the shadow. The norm is to watch shadow changes over `MQTT`, falling back to and `HTTP` endpoint
-    /// after some time. That approach cannot be used in this situation: The app cannot receive `MQTT` updates while the
-    /// app state is`UIState.background`.
+
+    /// The red, green and blue components, each in `0...255`.
     public var rgbTuple: (red: Int, green: Int, blue: Int) {
         let hexStringValue = hexString.hexStringValue
         let mask: UInt32 = 0x000000FF

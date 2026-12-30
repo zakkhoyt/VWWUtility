@@ -19,8 +19,8 @@ enum ROYGBIV: Int, CaseIterable, RGBHexStringConvertible {
         switch self {
         case .red: "FF0000"
         case .orange: "FF7F00"
-        case .yellow: "FFFFOO"
-        case .green: "00FFOO"
+        case .yellow: "FFFF00"
+        case .green: "00FF00"
         case .blue: "0000FF"
         case .indigo: "4B0082"
         case .violet: "9400D3"
@@ -122,13 +122,13 @@ extension Color {
     public static func randomHue(
         saturation: Double = 1.0,
         brightness: Double = 1.0,
-        opactity: Double = 1.0
+        opacity: Double = 1.0
     ) -> Color {
         Color.random(
             //            hue: <#T##ClosedRange<Double>#>,
             saturation: saturation...saturation,
             brightness: brightness...brightness,
-            opacity: opactity
+            opacity: opacity
         )
     }
 }
